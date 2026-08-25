@@ -1,0 +1,14 @@
+# 真实品牌 SVG 图标来源与许可说明
+
+这些 SVG 文件均从公开图标库的在线接口下载，未由项目方重新绘制。
+
+- DaVinci Resolve / Claude / Coze / OpenCode：Simple Icons，图标库许可 CC0；来源：https://simpleicons.org/
+- Adobe After Effects / Adobe Illustrator / Microsoft Power BI / DeepSeek：Iconify SVG Logos，图标源仓库标注 CC0；来源：https://icon-sets.iconify.design/logos/
+- Canva / SPSS：Iconify Devicon，Devicon 项目许可 MIT；来源：https://devicon.dev/
+- CapCut：Iconify Hugeicons，Huge Icons 项目许可 MIT；来源：https://icon-sets.iconify.design/hugeicons/
+- XMind：Iconify Arcticons，Arcticons 项目标注 CC BY-SA 4.0；来源：https://icon-sets.iconify.design/arcticons/
+- WorkBuddy：Iconify theSVG Color，theSVG 项目标注 MIT；来源：https://icon-sets.iconify.design/thesvg-color/
+
+注意：图标库的开源许可不等同于品牌商标授权。用于个人简历/作品集展示通常属于品牌识别用途；若用于商业宣传、产品售卖或暗示品牌合作，请再核对各品牌官方品牌规范。
+
+OpenDesign：未下载。官方仓库未发现明确的品牌 logo SVG 文件，第三方“Open Design”图标存在同名歧义，因此没有冒充或猜测下载。
