@@ -243,6 +243,33 @@ if (typoTrack) {
   requestAnimationFrame(() => typoTrack.classList.add('is-auto'));
 }
 
+// 视频按需加载：页面先显示轻量封面，点击视频区域后才请求并播放原视频。
+const videoPosterBase = 'assets/video-posters/';
+const lazyVideos = [...document.querySelectorAll('video')].filter((video) => !video.classList.contains('lightbox-video'));
+const getVideoSource = (video) => video.querySelector('source')?.dataset.src || video.querySelector('source')?.getAttribute('src') || '';
+const getVideoPoster = (source) => `${videoPosterBase}${source.split('/').pop().replace(/\.mp4$/i, '.jpg')}`;
+const loadInlineVideo = (video) => {
+  if (!video) return '';
+  const source = video.querySelector('source');
+  const src = getVideoSource(video);
+  if (!source || !src) return '';
+  if (!source.getAttribute('src')) {
+    source.setAttribute('src', src);
+    video.load();
+  }
+  video.dataset.loaded = 'true';
+  return src;
+};
+
+lazyVideos.forEach((video) => {
+  const src = getVideoSource(video);
+  if (src) video.poster = getVideoPoster(src);
+  video.preload = 'none';
+  video.removeAttribute('autoplay');
+  video.addEventListener('play', () => video.closest('.video-open')?.classList.add('is-playing'));
+  video.addEventListener('pause', () => video.closest('.video-open')?.classList.remove('is-playing'));
+});
+
 const lightbox = document.querySelector('.video-lightbox');
 const lightboxVideo = document.querySelector('.lightbox-video');
 const lightboxCaption = document.querySelector('.lightbox-caption');
@@ -260,11 +287,18 @@ const closeLightbox = () => {
 
 document.querySelectorAll('.video-open').forEach((trigger) => {
   trigger.addEventListener('click', () => {
-    const source = trigger.querySelector('source')?.getAttribute('src');
+    const inlineVideo = trigger.querySelector('video');
+    const source = inlineVideo ? loadInlineVideo(inlineVideo) : trigger.querySelector('source')?.dataset.src || trigger.querySelector('source')?.getAttribute('src');
     const caption = trigger.closest('figure')?.querySelector('figcaption')?.textContent.trim()
       || trigger.closest('.vibe-card')?.querySelector('h3')?.textContent.trim()
       || trigger.getAttribute('aria-label')?.replace(/^放大查看|演示视频$/g, '').trim();
-    if (!lightbox || !lightboxVideo || !source) return;
+    if (!source) return;
+    if (inlineVideo) {
+      inlineVideo.controls = true;
+      inlineVideo.play().catch(() => {});
+      return;
+    }
+    if (!lightbox || !lightboxVideo) return;
     lastVideoTrigger = trigger;
     lightboxVideo.src = source;
     lightboxVideo.currentTime = 0;
