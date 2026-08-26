@@ -342,28 +342,42 @@ const closeLightbox = () => {
   lastVideoTrigger?.focus();
 };
 
+const openVideoLightbox = (trigger, source, caption) => {
+  if (!lightbox || !lightboxVideo || !source) return;
+  lastVideoTrigger = trigger;
+  lightboxVideo.src = source;
+  lightboxVideo.currentTime = 0;
+  lightboxCaption.textContent = caption || '';
+  lightbox.classList.add('is-open');
+  lightbox.setAttribute('aria-hidden', 'false');
+  lightboxVideo.play().catch(() => {});
+  lightboxClose?.focus();
+};
+
 document.querySelectorAll('.video-open').forEach((trigger) => {
-  trigger.addEventListener('click', () => {
+  trigger.addEventListener('click', (event) => {
     const inlineVideo = trigger.querySelector('video');
     const source = inlineVideo ? loadInlineVideo(inlineVideo) : trigger.querySelector('source')?.dataset.src || trigger.querySelector('source')?.getAttribute('src');
     const caption = trigger.closest('figure')?.querySelector('figcaption')?.textContent.trim()
       || trigger.closest('.vibe-card')?.querySelector('h3')?.textContent.trim()
       || trigger.getAttribute('aria-label')?.replace(/^放大查看|演示视频$/g, '').trim();
     if (!source) return;
+
+    // 点击“放大 ↗”进入灯箱；点击视频本体仍然保持原地自动播放。
+    if (event.target.closest('.video-expand')) {
+      event.preventDefault();
+      inlineVideo?.pause();
+      openVideoLightbox(trigger, source, caption);
+      return;
+    }
+
     if (inlineVideo) {
       inlineVideo.controls = true;
       inlineVideo.play().catch(() => {});
       return;
     }
-    if (!lightbox || !lightboxVideo) return;
-    lastVideoTrigger = trigger;
-    lightboxVideo.src = source;
-    lightboxVideo.currentTime = 0;
-    lightboxCaption.textContent = caption || '';
-    lightbox.classList.add('is-open');
-    lightbox.setAttribute('aria-hidden', 'false');
-    lightboxVideo.play().catch(() => {});
-    lightboxClose?.focus();
+
+    openVideoLightbox(trigger, source, caption);
   });
 });
 
