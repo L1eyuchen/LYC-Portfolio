@@ -57,6 +57,13 @@ const marquee = document.querySelector('[data-marquee]');
 const gifTrack = marquee?.querySelector('[data-gif-track]');
 const gifProgress = marquee?.querySelector('.gif-progress span');
 const gifProgressBar = marquee?.querySelector('.gif-progress');
+const loadGifImage = (image) => {
+  if (!image || image.dataset.loaded === 'true') return;
+  const source = image.dataset.gifSrc;
+  if (!source) return;
+  image.src = source;
+  image.dataset.loaded = 'true';
+};
 
 if (gifTrack) {
   [...gifTrack.children].forEach((node) => {
@@ -74,6 +81,13 @@ if (gifTrack) {
   setGifDuration();
   window.addEventListener('resize', setGifDuration);
   window.addEventListener('load', setGifDuration);
+
+  const gifObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) loadGifImage(entry.target);
+    });
+  }, { root: marquee, rootMargin: '0px 240px', threshold: 0.01 });
+  gifTrack.querySelectorAll('img[data-gif-src]').forEach((image) => gifObserver.observe(image));
 }
 
 // Typography marquee — clone original cards for seamless infinite loop
@@ -169,6 +183,7 @@ document.querySelectorAll('.gif-preview-trigger').forEach((trigger) => {
   trigger.addEventListener('click', () => {
     const image = trigger.querySelector('img');
     if (!gifLightbox || !gifLightboxImage || !image) return;
+    loadGifImage(image);
     lastGifTrigger = trigger;
     gifLightboxImage.src = image.currentSrc || image.src;
     gifLightboxImage.alt = image.alt;
@@ -243,7 +258,7 @@ if (typoTrack) {
   requestAnimationFrame(() => typoTrack.classList.add('is-auto'));
 }
 
-// 视频按需加载：页面先显示轻量封面，点击视频区域后才请求并播放原视频。
+// 视频按可视区域加载：保留自动播放，但只让视口附近的视频请求并播放。
 const videoPosterBase = 'assets/video-posters/';
 const lazyVideos = [...document.querySelectorAll('video')].filter((video) => !video.classList.contains('lightbox-video'));
 const getVideoSource = (video) => video.querySelector('source')?.dataset.src || video.querySelector('source')?.getAttribute('src') || '';
@@ -255,20 +270,40 @@ const loadInlineVideo = (video) => {
   if (!source || !src) return '';
   if (!source.getAttribute('src')) {
     source.setAttribute('src', src);
+    video.preload = 'metadata';
     video.load();
   }
   video.dataset.loaded = 'true';
   return src;
 };
 
+const playVisibleVideo = (video) => {
+  loadInlineVideo(video);
+  video.play().catch(() => {});
+};
+
 lazyVideos.forEach((video) => {
   const src = getVideoSource(video);
   if (src) video.poster = getVideoPoster(src);
   video.preload = 'none';
-  video.removeAttribute('autoplay');
+  video.muted = true;
+  video.playsInline = true;
+  video.autoplay = true;
   video.addEventListener('play', () => video.closest('.video-open')?.classList.add('is-playing'));
   video.addEventListener('pause', () => video.closest('.video-open')?.classList.remove('is-playing'));
 });
+
+const videoObserver = new IntersectionObserver((entries) => {
+  entries.forEach((entry) => {
+    const video = entry.target;
+    if (entry.isIntersecting) {
+      playVisibleVideo(video);
+    } else {
+      video.pause();
+    }
+  });
+}, { rootMargin: '0px', threshold: 0.2 });
+lazyVideos.forEach((video) => videoObserver.observe(video));
 
 const lightbox = document.querySelector('.video-lightbox');
 const lightboxVideo = document.querySelector('.lightbox-video');
