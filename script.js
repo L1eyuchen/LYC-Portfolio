@@ -57,12 +57,18 @@ const marquee = document.querySelector('[data-marquee]');
 const gifTrack = marquee?.querySelector('[data-gif-track]');
 const gifProgress = marquee?.querySelector('.gif-progress span');
 const gifProgressBar = marquee?.querySelector('.gif-progress');
+let gifsLoaded = false;
 const loadGifImage = (image) => {
   if (!image || image.dataset.loaded === 'true') return;
-  const source = image.dataset.gifSrc;
+  const source = image.dataset.gifSrc || image.getAttribute('data-gif-src');
   if (!source) return;
-  image.src = source;
+  image.setAttribute('src', source);
   image.dataset.loaded = 'true';
+};
+const loadAllGifs = () => {
+  if (!gifTrack || gifsLoaded) return;
+  gifTrack.querySelectorAll('img[data-gif-src]').forEach(loadGifImage);
+  gifsLoaded = true;
 };
 
 if (gifTrack) {
@@ -82,12 +88,23 @@ if (gifTrack) {
   window.addEventListener('resize', setGifDuration);
   window.addEventListener('load', setGifDuration);
 
-  const gifObserver = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) loadGifImage(entry.target);
-    });
-  }, { root: marquee, rootMargin: '0px 240px', threshold: 0.01 });
-  gifTrack.querySelectorAll('img[data-gif-src]').forEach((image) => gifObserver.observe(image));
+  // 横向自动滚动会改变卡片的 transform，逐张观察容易漏触发；
+  // 改为 GIF 区域首次进入页面后，统一加载原卡片和循环副本。
+  const loadGifSectionWhenVisible = () => {
+    const rect = marquee.getBoundingClientRect();
+    if (rect.top <= window.innerHeight + 280 && rect.bottom >= -280) {
+      loadAllGifs();
+      window.removeEventListener('scroll', loadGifSectionWhenVisible);
+      window.removeEventListener('resize', loadGifSectionWhenVisible);
+    }
+  };
+  loadAllGifs();
+  loadGifSectionWhenVisible();
+  window.addEventListener('load', loadGifSectionWhenVisible);
+  window.addEventListener('scroll', loadGifSectionWhenVisible, { passive: true });
+  window.addEventListener('resize', loadGifSectionWhenVisible);
+  window.setTimeout(loadGifSectionWhenVisible, 300);
+  window.setTimeout(loadGifSectionWhenVisible, 1000);
 }
 
 // Typography marquee — clone original cards for seamless infinite loop
@@ -270,7 +287,7 @@ const loadInlineVideo = (video) => {
   if (!source || !src) return '';
   if (!source.getAttribute('src')) {
     source.setAttribute('src', src);
-    video.preload = 'metadata';
+    video.preload = 'auto';
     video.load();
   }
   video.dataset.loaded = 'true';
@@ -279,7 +296,12 @@ const loadInlineVideo = (video) => {
 
 const playVisibleVideo = (video) => {
   loadInlineVideo(video);
-  video.play().catch(() => {});
+  const play = () => video.play().catch(() => {});
+  if (video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
+    play();
+  } else {
+    video.addEventListener('canplay', play, { once: true });
+  }
 };
 
 lazyVideos.forEach((video) => {
